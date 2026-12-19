@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crossfade — share what's playing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF6F0;
+    --bg-warm:#F3ECE1;
+    --ink:#1B2B29;
+    --ink-soft:#4E635F;
+    --teal:#C1603C;
+    --teal-deep:#9C4A2E;
+    --teal-tint:#F5E1D6;
+    --coral:#FF6B57;
+    --line:#E4DDCE;
+    --white:#FFFFFF;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(27,43,41,0.04), 0 12px 28px -12px rgba(27,43,41,0.14);
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'DM Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  ::selection{background:var(--teal-tint);}
+
+  :focus-visible{
+    outline:2.5px solid var(--teal);
+    outline-offset:3px;
+    border-radius:6px;
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------- Background texture ---------- */
+  .field{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    background:
+      radial-gradient(600px 400px at 85% -5%, rgba(193,96,60,0.10), transparent 60%),
+      radial-gradient(500px 350px at -5% 15%, rgba(255,107,87,0.06), transparent 60%);
+    pointer-events:none;
+  }
+
+  /* ---------- Header / Hero ---------- */
+  header{
+    padding:44px 0 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .nav-tabs{
+    display:flex;
+    gap:6px;
+    background:var(--bg-warm);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:4px;
+  }
+  .nav-tab{
+    border:none;
+    background:none;
+    padding:8px 18px;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .nav-tab.active{
+    background:var(--ink);
+    color:var(--bg);
+  }
+  .auth-area{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .btn-ghost{
+    background:none;
+    border:1.5px solid var(--line);
+    color:var(--ink);
+    padding:9px 16px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-ghost:hover{border-color:var(--ink);}
+  .btn-primary-sm{
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-primary-sm:hover{background:var(--teal-deep);}
+  .user-pill{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13.5px;
+    color:var(--ink-soft);
+  }
+  .user-pill strong{color:var(--ink); font-weight:600;}
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Unbounded', sans-serif;
+    font-weight:600;
+    font-size:22px;
+    letter-spacing:-0.01em;
+  }
+  .brand .mark{
+    display:inline-flex;
+    align-items:flex-end;
+    gap:2.5px;
+    height:20px;
+  }
+  .brand .mark span{
+    width:4px;
+    background:var(--teal);
+    border-radius:2px;
+    animation:idle-bar 2.6s ease-in-out infinite;
+  }
+  .brand .mark span:nth-child(1){height:8px;  animation-delay:0s;}
+  .brand .mark span:nth-child(2){height:18px; animation-delay:.2s;}
+  .brand .mark span:nth-child(3){height:12px; animation-delay:.4s;}
+  .brand .mark span:nth-child(4){height:16px; animation-delay:.6s;}
+
+  @keyframes idle-bar{
+    0%,100%{transform:scaleY(0.55);}
+    50%{transform:scaleY(1);}
+  }
+
+  .hero{
+    padding:64px 0 56px;
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:56px;
+    align-items:center;
+  }
+  .hero h1{
+    font-family:'Unbounded', sans-serif;
+    font-weight:500;
+    font-size:clamp(40px, 5.2vw, 66px);
+    line-height:1.02;
+    letter-spacing:-0.01em;
+    margin:0 0 18px;
+  }
+  .hero h1 em{
+    font-style:italic;
+    color:var(--teal-deep);
+  }
+  .hero p.sub{
+    font-size:17px;
+    line-height:1.55;
+    color:var(--ink-soft);
+    max-width:460px;
+    margin:0;
+  }
+
+  /* ---------- Submit card ---------- */
+  .submit-card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px;
+    box-shadow:var(--shadow);
+  }
+  .submit-card .label{
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+    margin-bottom:12px;
+    display:block;
+  }
+  .input-row{
+    display:flex;
+    gap:8px;
+  }
+  .input-row input{
+    flex:1;
+    min-width:0;
+    padding:13px 14px;
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    font-family:'DM Sans', sans-serif;
+    font-size:14.5px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .input-row input::placeholder{color:#9AA8A4;}
+  .input-row input:focus{border-color:var(--teal);}
+
+  .btn{
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:600;
+    transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{
+    background:var(--teal);
+    color:var(--white);
+    padding:13px 20px;
+    font-size:14.5px;
+    white-space:nowrap;
+  }
+  .btn-primary:hover{background:var(--teal-deep);}
+  .btn-primary:disabled{background:#B9CFCB; cursor:wait;}
+
+  .hint-row{
+    margin-top:12px;
+    min-height:18px;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .hint-row.error{color:var(--coral); font-weight:600;}
+  .hint-row.ok{color:var(--teal-deep); font-weight:600;}
+
+  .share-details{margin-top:14px; font-size:13px; color:var(--ink-soft);}
+  .share-details summary{cursor:pointer; font-weight:600;}
+  .share-details label{display:block; margin:12px 0 5px; font-size:12px; font-weight:600;}
+  .share-details input,.share-details textarea{
+    display:block; width:100%; padding:10px 12px; border:1.5px solid var(--line);
+    border-radius:10px; background:var(--bg); color:var(--ink); font:inherit;
+  }
+  .share-details textarea{resize:vertical; min-height:64px;}
+  .platform-hint{
+    display:flex;
+    gap:14px;
+    margin-top:16px;
+    padding-top:16px;
+    border-top:1px dashed var(--line);
+    font-size:12.5px;
+    color:#8A9793;
+  }
+  .platform-hint span{display:flex; align-items:center; gap:6px;}
+  .dot{width:7px; height:7px; border-radius:50%; display:inline-block;}
+  .dot.spotify{background:#1DB954;}
+  .dot.apple{background:#FA2D6E;}
+
+  /* ---------- Controls bar ---------- */
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+    padding:8px 0 28px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:36px;
+  }
+  .controls h2{
+    font-family:'Unbounded', sans-serif;
+    font-weight:500;
+    font-size:26px;
+    margin:0;
+  }
+  .controls .count{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-left:8px;
+  }
+  .chips{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    padding:8px 15px;
+    border-radius:999px;
+    border:1.5px solid var(--line);
+    background:var(--white);
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .chip.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--bg);
+  }
+  .search-box{
+    position:relative;
+  }
+  .search-box input{
+    width:220px;
+    padding:9px 14px 9px 34px;
+    border-radius:999px;
+    border:1.5px solid var(--line);
+    background:var(--white);
+    font-size:13.5px;
+    font-family:'DM Sans',sans-serif;
+  }
+  .search-box svg{
+    position:absolute;
+    left:11px;
+    top:50%;
+    transform:translateY(-50%);
+    opacity:.5;
+  }
+
+  /* ---------- Feed grid ---------- */
+  main{padding-bottom:100px;}
+  .feed-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(272px, 1fr));
+    gap:24px;
+  }
+
+  .card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{
+    transform:translateY(-3px);
+    box-shadow:var(--shadow);
+  }
+
+  .cover{
+    position:relative;
+    aspect-ratio:1/1;
+    width:100%;
+    background-size:cover;
+    background-position:center;
+    display:flex;
+    align-items:flex-end;
+    padding:14px;
+  }
+  .cover .badge{
+    position:absolute;
+    top:12px;
+    left:12px;
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.03em;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    backdrop-filter:blur(6px);
+  }
+  .badge.spotify{background:rgba(29,185,84,0.92); color:#fff;}
+  .badge.apple{background:rgba(250,45,110,0.92); color:#fff;}
+
+  .cover .eq{
+    display:flex;
+    align-items:flex-end;
+    gap:3px;
+    height:22px;
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  .card:hover .cover .eq{opacity:1;}
+  .cover .eq span{
+    width:4px;
+    background:#fff;
+    border-radius:2px;
+    animation:eq-bounce .9s ease-in-out infinite;
+  }
+  .cover .eq span:nth-child(1){height:40%; animation-delay:0s;}
+  .cover .eq span:nth-child(2){height:100%; animation-delay:.15s;}
+  .cover .eq span:nth-child(3){height:65%; animation-delay:.3s;}
+  .cover .eq span:nth-child(4){height:85%; animation-delay:.45s;}
+  @keyframes eq-bounce{
+    0%,100%{transform:scaleY(0.4);}
+    50%{transform:scaleY(1);}
+  }
+
+  .cover-fallback{
+    background:linear-gradient(135deg, var(--teal) 0%, var(--teal-deep) 100%);
+  }
+
+  .card-body{
+    padding:16px 16px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex:1;
+  }
+  .card-title{
+    font-family:'Unbounded', sans-serif;
+    font-weight:500;
+    font-size:17px;
+    line-height:1.25;
+    margin:0;
+  }
+  .card-curator{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0;
+  }
+  .card-added-by{
+    font-size:12px;
+    color:#9AA8A4;
+    margin:0;
+  }
+  .share-credit{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+  .card-added-by{color:var(--ink-soft); overflow-wrap:anywhere; flex:1; min-width:0;}
+  .follow-btn{
+    border:1px solid var(--line); border-radius:999px; background:var(--white);
+    color:var(--teal-deep); font-size:12px; font-weight:700; padding:6px 12px; cursor:pointer;
+  }
+  .follow-btn[aria-pressed="true"]{background:var(--teal-tint); border-color:var(--teal-tint);}
+  .follow-btn:disabled{opacity:.55; cursor:wait;}
+  .play-note{background:var(--bg); border-left:2px solid var(--teal); border-radius:0 8px 8px 0; padding:9px 11px; margin:2px 0; font-size:13px; line-height:1.45; overflow-wrap:anywhere;}
+  .play-note strong{display:block; color:var(--ink-soft); font-size:11px; margin-bottom:4px;}
+  .follow-status{font-size:13px; color:var(--teal-deep); margin:8px 0 14px;}
+  .follow-status:empty{display:none;}
+  .cover-art{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+  .cover .badge,.cover .eq{z-index:1;}
+  .card-meta{
+    font-family:'Space Mono', monospace;
+    font-size:11.5px;
+    color:#9AA8A4;
+    display:flex;
+    gap:10px;
+    margin-top:2px;
+  }
+
+  .card-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:auto;
+    padding-top:12px;
+  }
+  .fav-wrap{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-shrink:0;
+  }
+  .fav-num{
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-soft);
+    font-family:'Space Mono', monospace;
+  }
+  .icon-btn{
+    background:var(--bg-warm);
+    border:1px solid var(--line);
+    border-radius:10px;
+    width:38px;
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .icon-btn.fav.active{
+    background:#FFE9E5;
+    border-color:#FFCFC7;
+  }
+  .icon-btn.fav svg{stroke:var(--ink-soft); fill:none;}
+  .icon-btn.fav.active svg{stroke:var(--coral); fill:var(--coral);}
+
+  .btn-preview{
+    flex:1;
+    background:var(--white);
+    border:1.5px solid var(--ink);
+    color:var(--ink);
+    padding:9px 10px;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-preview:hover{background:var(--ink); color:var(--bg);}
+
+  .btn-open{
+    flex:1;
+    background:var(--teal);
+    color:#fff;
+    padding:9px 10px;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    text-decoration:none;
+    text-align:center;
+    display:block;
+  }
+  .btn-open:hover{background:var(--teal-deep);}
+
+  .empty-state{
+    grid-column:1/-1;
+    text-align:center;
+    padding:70px 20px;
+    color:var(--ink-soft);
+  }
+  .empty-state h3{
+    font-family:'Unbounded', sans-serif;
+    font-size:22px;
+    color:var(--ink);
+    margin:0 0 6px;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-scrim{
+    position:fixed;
+    inset:0;
+    background:rgba(27,43,41,0.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:50;
+  }
+  .modal-scrim.open{display:flex;}
+  .modal{
+    background:var(--white);
+    border-radius:20px;
+    max-width:520px;
+    width:100%;
+    max-height:90vh;
+    overflow:auto;
+    padding:22px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.35);
+  }
+  .modal-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:14px;
+    gap:12px;
+  }
+  .modal-head h3{
+    font-family:'Unbounded', sans-serif;
+    font-weight:500;
+    font-size:19px;
+    margin:0;
+  }
+  .modal-close{
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-size:20px;
+    color:var(--ink-soft);
+    line-height:1;
+    padding:4px;
+  }
+  .modal iframe{
+    width:100%;
+    border:none;
+    border-radius:12px;
+    display:block;
+  }
+
+  /* ---------- Auth modal ---------- */
+  .auth-tabs{
+    display:flex;
+    gap:6px;
+    background:var(--bg-warm);
+    border-radius:999px;
+    padding:4px;
+    margin-bottom:18px;
+  }
+  .auth-tab{
+    flex:1;
+    border:none;
+    background:none;
+    padding:9px 0;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .auth-tab.active{background:var(--ink); color:var(--bg);}
+  #authForm{display:flex; flex-direction:column; gap:14px;}
+  #authForm label{
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  #authForm input{
+    padding:12px 14px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    font-family:'DM Sans', sans-serif;
+    font-size:14.5px;
+    font-weight:400;
+    text-transform:none;
+    letter-spacing:normal;
+  }
+  #authForm input:focus{border-color:var(--teal);}
+  #authForm .btn-primary{width:100%; padding:13px 0; margin-top:4px;}
+
+  /* ---------- Library ---------- */
+  .lib-section{margin-bottom:44px;}
+  .lib-section h3{
+    font-family:'Unbounded', sans-serif;
+    font-weight:500;
+    font-size:20px;
+    margin:0 0 18px;
+  }
+  .lib-empty{
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:24px 0;
+  }
+
+  footer{
+    text-align:center;
+    padding:36px 0 50px;
+    font-size:12.5px;
+    color:#9AA8A4;
+  }
+
+  @media (max-width: 860px){
+    .hero{grid-template-columns:1fr; gap:36px;}
+  }
+  @media (max-width: 560px){
+    .wrap{padding:0 18px;}
+    .controls{flex-direction:column; align-items:flex-start;}
+    .search-box input{width:100%;}
+    .input-row{flex-direction:column;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .brand .mark span, .cover .eq span{animation:none !important;}
+  }
+
+/* Crossfade — discovery edition. Album artwork stays the visual focus. */
+:root{
+  --bg:#F7F4EE; --bg-warm:#EEE8DB; --ink:#182824; --ink-soft:#52635D;
+  --teal:#B85437; --teal-deep:#943F29; --teal-tint:#F4DDD1; --line:#DED8CC;
+  --radius:16px; --shadow:0 4px 16px rgba(24,40,36,.07);
+}
+[hidden]{display:none !important;}
+.field{background:none;}
+.wrap{max-width:1280px;padding:0 34px;}
+header{padding:22px 0 20px;border-bottom:1px solid var(--line);gap:18px;}
+.brand{font-size:23px;letter-spacing:-.045em;}
+.brand .mark{height:24px;}
+.nav-tabs{background:transparent;border:0;border-radius:0;padding:0;gap:4px;}
+.nav-tab{padding:10px 19px;font-size:14px;}
+.nav-tab.active{background:var(--ink);color:#fff;}
+.btn-ghost{border-radius:999px;}
+.btn-primary-sm{border-radius:999px;padding:10px 19px;}
+.hero{padding:28px 0 26px;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;}
+.hero-intro{
+  position:relative;isolation:isolate;overflow:hidden;min-height:260px;display:flex;flex-direction:column;justify-content:center;
+  padding:34px 40px;border-radius:var(--radius);background:var(--ink);color:var(--bg);
+}
+.hero-intro::after{
+  content:'';position:absolute;z-index:-1;width:390px;height:390px;border-radius:50%;right:-178px;bottom:-243px;
+  border:1px solid rgba(244,221,209,.28);box-shadow:0 0 0 14px rgba(244,221,209,.035),0 0 0 30px rgba(244,221,209,.10),
+  0 0 0 47px rgba(244,221,209,.035),0 0 0 63px rgba(244,221,209,.08),0 0 0 80px rgba(244,221,209,.035),
+  0 0 0 96px rgba(244,221,209,.05);
+}
+.hero h1{font-size:clamp(30px,4vw,54px);line-height:1.06;max-width:550px;margin:0 0 14px;letter-spacing:-.045em;font-weight:600;}
+.hero h1 em{color:#F1A989;font-style:normal;}
+.hero p.sub{font-size:15px;color:#E0E5DD;line-height:1.5;max-width:395px;}
+.submit-card{padding:28px;background:#FFFDF9;box-shadow:none;display:flex;flex-direction:column;justify-content:center;min-width:0;}
+.submit-card h2{font:500 22px/1.2 'Unbounded',sans-serif;letter-spacing:-.035em;margin:0 0 8px;color:var(--ink);}
+.submit-card .submit-sub{font-size:14px;color:var(--ink-soft);margin:0 0 18px;}
+.input-row{gap:6px;}
+.input-row input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-size:14px;}
+.btn-primary{border-radius:9px;padding:11px 16px;}
+.share-details{margin-top:12px;}
+.share-details summary{font-size:13px;color:var(--teal-deep);}
+.hint-row{min-height:0;margin-top:7px;}
+.hint-row:empty{display:none;}
+.platform-hint{border:0;padding:0;margin-top:17px;gap:15px;color:var(--ink-soft);}
+.platform-hint span{white-space:nowrap;}
+.people-section{margin:2px 0 30px;}
+.section-title{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 0 11px;}
+.section-title h2{font:550 19px/1.3 'Unbounded',sans-serif;letter-spacing:-.035em;margin:0;}
+.people-list{display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:2px 2px 8px;}
+.person-tile{display:flex;gap:10px;align-items:center;min-width:0;flex:0 0 auto;max-width:255px;padding:9px 15px 9px 10px;background:#FFFDF9;border:1px solid var(--line);border-radius:13px;text-align:left;cursor:pointer;transition:border-color .14s,background .14s;}
+.person-tile:hover{border-color:var(--teal);background:#fff;}
+.avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:35px;height:35px;border-radius:50%;font-size:14px;font-weight:700;letter-spacing:-.04em;color:#fff;background:#B85437;}
+.avatar.tone-1{background:#315C4B;}.avatar.tone-2{background:#74576F;}.avatar.tone-3{background:#80602F;}
+.person-tile .avatar{width:43px;height:43px;font-size:16px;}
+.person-tile .name,.credit-link .name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;color:var(--ink);font-size:14px;font-weight:700;}
+.person-tile .person-text{min-width:0;}
+.person-tile .person-count{font-size:12px;color:var(--ink-soft);white-space:nowrap;}
+.person-tile .person-arrow{font-size:18px;color:var(--ink-soft);margin-left:7px;}
+.profile-context{padding:22px 24px 20px;background:#FFFDF9;border:1px solid var(--line);border-radius:var(--radius);margin:28px 0 22px;}
+.profile-back{border:0;padding:0;background:transparent;color:var(--ink-soft);font-size:13px;cursor:pointer;margin-bottom:17px;font-weight:600;}
+.profile-back:hover{color:var(--teal-deep);}
+.profile-head{display:flex;align-items:center;gap:15px;flex-wrap:wrap;}
+.profile-head .avatar{width:58px;height:58px;font-size:23px;}
+.profile-name{min-width:0;flex:1;}
+.profile-name h2{font:550 clamp(22px,3vw,33px)/1.18 'Unbounded',sans-serif;margin:0 0 5px;overflow-wrap:anywhere;letter-spacing:-.04em;}
+.profile-name p{margin:0;color:var(--ink-soft);font-size:14px;}
+.profile-head .follow-btn{font-size:14px;padding:10px 20px;}
+.controls{padding:0 0 15px;margin-bottom:20px;gap:14px;align-items:center;}
+.controls h2{font-size:24px;letter-spacing:-.04em;}
+.controls .count{font:13px 'DM Sans',sans-serif;color:var(--ink-soft);letter-spacing:0;}
+.chips{gap:5px;}
+.chip{background:transparent;border:1px solid transparent;padding:8px 13px;}
+.chip:hover{background:#FFFDF9;border-color:var(--line);}
+.chip.active{background:var(--ink);border-color:var(--ink);}
+.search-box input{width:205px;border-radius:9px;background:#FFFDF9;border:1px solid var(--line);}
+.feed-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+.card{background:#FFFDF9;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:none;}
+.card:hover{transform:none;box-shadow:var(--shadow);}
+.card-head{display:flex;align-items:center;gap:8px;min-height:61px;padding:10px 12px;}
+.credit-link{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;padding:0;background:none;border:0;cursor:pointer;}
+.credit-text{min-width:0;}
+.credit-link .credit-label{display:block;font-size:10.5px;line-height:1.2;color:var(--ink-soft);font-weight:500;}
+.credit-link:hover .name{text-decoration:underline;text-underline-offset:2px;}
+.credit-legacy{font-size:12px;color:var(--ink-soft);padding:0 2px;}
+.follow-btn{padding:7px 11px;border:1px solid var(--teal);background:#FFFDF9;color:var(--teal-deep);font-size:12px;flex-shrink:0;}
+.follow-btn:hover{background:var(--teal-tint);}
+.follow-btn[aria-pressed=true]{border-color:transparent;background:var(--teal-tint);}
+.cover{margin:0 10px;width:calc(100% - 20px);aspect-ratio:1/1;padding:12px;border-radius:10px;overflow:hidden;}
+.cover.cover-fallback{background:linear-gradient(135deg,#B85437,#182824)!important;}
+.cover .badge{left:10px;top:10px;background:#FFFDF9;color:var(--ink);font-size:10.5px;padding:5px 9px;}
+.cover .badge::before{content:'';width:7px;height:7px;border-radius:50%;background:#1DB954;}
+.cover .badge.apple::before{background:#FA2D6E;}
+.cover .eq{opacity:.7;}
+.card-body{padding:14px 13px 13px;gap:7px;}
+.card-title{font:600 18px/1.28 'DM Sans',sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;}
+.card-curator{font-size:12px;color:var(--ink-soft);overflow-wrap:anywhere;}
+.card-meta{font:11.5px 'DM Sans',sans-serif;margin:0;color:var(--ink-soft);}
+.play-note{background:#F1EBDF;border:0;border-radius:9px;padding:10px 11px;font-size:13px;margin:1px 0 0;line-height:1.45;}
+.play-note strong{color:#85402C;font-size:11px;font-weight:700;}
+.card-actions{padding-top:9px;gap:7px;}
+.icon-btn{background:transparent;border:1px solid var(--line);width:35px;height:35px;border-radius:9px;}
+.fav-num{font:600 13px 'DM Sans',sans-serif;}
+.btn-preview,.btn-open{border-radius:9px;padding:9px 8px;font-size:13px;}
+.btn-preview{border:1px solid var(--line);background:#FFFDF9;}
+.btn-open{background:var(--ink);}
+.btn-open:hover{background:var(--teal-deep);}
+.lib-heading{font:550 31px/1.2 'Unbounded',sans-serif;letter-spacing:-.04em;margin:34px 0 26px;}
+.lib-section h3{font-size:18px;letter-spacing:-.03em;}
+main{padding-bottom:44px;}
+footer{border-top:1px solid var(--line);padding:28px 0 34px;}
+.modal{border:1px solid var(--line);background:#FFFDF9;}
+.modal-head h3{overflow-wrap:anywhere;}
+@media(max-width:1050px){.hero-intro{padding:28px;}.controls{align-items:flex-start;}.feed-grid{gap:14px;}}
+@media(max-width:850px){.wrap{padding:0 22px;}.hero{grid-template-columns:1fr;gap:12px;padding:18px 0 20px;}.hero-intro{min-height:200px;}.submit-card{padding:22px;}.feed-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.controls{margin-bottom:16px;}.header{gap:10px;}}
+@media(max-width:560px){
+ .wrap{padding:0 14px;}header{padding:14px 0 10px;gap:11px;}.brand{font-size:20px;}.auth-area{gap:6px;}
+ .btn-ghost,.btn-primary-sm{padding:8px 11px;font-size:12px;}.user-pill{gap:5px;font-size:12px;flex-wrap:wrap;}.user-pill strong{max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+ .nav-tabs{order:3;width:100%;justify-content:center;}.nav-tab{flex:1;padding:8px 12px;}.hero{padding-top:14px;}.hero-intro{padding:24px;min-height:174px;}.hero h1{font-size:33px;}.hero p.sub{font-size:14px;}
+ .submit-card{padding:18px;}.submit-card h2{font-size:19px;}.input-row{flex-direction:column;}.input-row .btn{min-height:42px;}
+ .people-section{margin-bottom:22px;}.section-title h2{font-size:17px;}.person-tile{max-width:215px;}
+ .controls h2{font-size:21px;}.controls>div:last-child{width:100%;}.chips{gap:3px;}.chip{font-size:12px;padding:7px 10px;}.search-box{width:100%;}
+ .search-box input{width:100%;}.feed-grid{grid-template-columns:1fr;gap:14px;}.card-head{min-height:58px;}.cover{margin:0 10px;}.profile-context{padding:16px;}.profile-head .avatar{width:44px;height:44px;font-size:17px;}.profile-name h2{font-size:21px;}
+ .lib-heading{font-size:25px;}.modal{max-height:calc(100dvh - 32px);overflow:auto;}.modal-scrim{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="field"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="mark"><span></span><span></span><span></span><span></span></span>
+      Crossfade
+    </div>
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-view="feed">Feed</button>
+      <button class="nav-tab" data-view="library">Library</button>
+    </nav>
+    <div class="auth-area" id="authArea"></div>
+  </header>
+
+  <section class="hero" id="pageHero">
+    <div class="hero-intro">
+      <h1>Music sounds better <em>shared.</em></h1>
+      <p class="sub">Discover playlists from people whose taste you trust. Follow them, find something new, and keep listening on Spotify or Apple Music.</p>
+    </div>
+
+    <div class="submit-card">
+      <h2>Share a playlist</h2>
+      <p class="submit-sub">Put someone on to something good.</p>
+      <label for="urlInput" hidden>Playlist link</label>
+      <div class="input-row">
+        <input type="text" id="urlInput" aria-label="Playlist link" placeholder="Paste a playlist link">
+        <button class="btn btn-primary" id="submitBtn">Share</button>
+      </div>
+      <details class="share-details" id="shareDetails">
+        <summary>Add a note or curator credit</summary>
+        <label for="curatorInput">Original curator, if known</label>
+        <input id="curatorInput" type="text" maxlength="120" placeholder="Playlist creator's public name">
+        <label for="noteInput">When I'd play this</label>
+        <textarea id="noteInput" maxlength="160" rows="2" placeholder="Late-night drives, slow Sundays…"></textarea>
+      </details>
+      <div class="hint-row" id="hintRow" role="status"></div>
+      <div class="platform-hint">
+        <span><i class="dot spotify"></i> Spotify</span>
+        <span><i class="dot apple"></i> Apple Music</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="follow-status" id="followStatus" role="status"></p>
+  <div id="feedView">
+    <section class="people-section" id="peopleSection" hidden>
+      <div class="section-title"><h2>People in rotation</h2></div>
+      <div class="people-list" id="peopleList"></div>
+    </section>
+    <section class="profile-context" id="profileContext" hidden></section>
+    <section class="controls" id="rotation">
+      <div>
+        <h2><span id="feedTitle">On rotation</span><span class="count" id="countLabel"></span></h2>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <div class="chips" id="filterChips">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="following">Following</button>
+          <button class="chip" data-filter="spotify">Spotify</button>
+          <button class="chip" data-filter="apple">Apple Music</button>
+          <button class="chip" data-filter="saved">Saved</button>
+        </div>
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4E635F" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" aria-label="Search playlists and curators" placeholder="Search playlists or people">
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <div id="feed" class="feed-grid"></div>
+    </main>
+  </div>
+
+  <div id="libraryView" style="display:none;">
+    <h1 class="lib-heading">Your library</h1>
+    <main>
+      <div class="lib-section">
+        <h3>Your favorites</h3>
+        <div id="libFavorites" class="feed-grid"></div>
+      </div>
+      <div class="lib-section">
+        <h3>Added by you</h3>
+        <div id="libAdded" class="feed-grid"></div>
+      </div>
+    </main>
+  </div>
+
+  <footer>Playlists open on their original streaming platform. Curator credits may be supplied by community members.</footer>
+</div>
+
+<div class="modal-scrim" id="authScrim">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="authTitle">Sign up</h3>
+      <button class="modal-close" id="authClose" aria-label="Close">✕</button>
+    </div>
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" data-mode="signup">Sign up</button>
+      <button class="auth-tab" data-mode="login">Log in</button>
+    </div>
+    <form id="authForm">
+      <label id="usernameLabel">Username<input type="text" id="authUsername" autocomplete="username"></label>
+      <div id="credFields" style="display:flex; flex-direction:column; gap:14px;">
+        <label>Email<input type="email" id="authEmail" autocomplete="email"></label>
+        <label>Password<input type="password" id="authPassword" minlength="6" autocomplete="current-password"></label>
+      </div>
+      <div class="hint-row" id="authHint"></div>
+      <button type="submit" class="btn btn-primary" id="authSubmit">Sign up</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-scrim" id="modalScrim">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="modal-close" id="modalClose" aria-label="Close preview">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  // ---- Supabase config ----
+  const SUPABASE_URL = 'https://hvdlhkfrduiwanjwaubs.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2ZGxoa2ZyZHVpd2FuandhdWJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NTIwOTEsImV4cCI6MjEwMDAyODA5MX0.OxR3TUI7UNt1ycGx3luFzHDoKcjcuQ_tmSiZDLejfHU';
+  const sb = (SUPABASE_URL.startsWith('http') && window.supabase)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  // Real logged-in user only — { id, username } — or null when logged out.
+  // Adding a playlist, favoriting, and the Library tab all require this to be set.
+  let currentUser = null;
+
+  const pageHero = document.getElementById('pageHero');
+  const peopleSection = document.getElementById('peopleSection');
+  const peopleList = document.getElementById('peopleList');
+  const profileContext = document.getElementById('profileContext');
+  const feedTitle = document.getElementById('feedTitle');
+  const feedEl = document.getElementById('feed');
+  const countLabel = document.getElementById('countLabel');
+  const urlInput = document.getElementById('urlInput');
+  const curatorInput = document.getElementById("curatorInput");
+  const noteInput = document.getElementById("noteInput");
+  const followStatus = document.getElementById("followStatus");
+  const submitBtn = document.getElementById('submitBtn');
+  const hintRow = document.getElementById('hintRow');
+  const filterChips = document.getElementById('filterChips');
+  const searchInput = document.getElementById('searchInput');
+  const modalScrim = document.getElementById('modalScrim');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  const modalClose = document.getElementById('modalClose');
+
+  const navTabs = document.getElementById('navTabs');
+  const authArea = document.getElementById('authArea');
+  const authScrim = document.getElementById('authScrim');
+  const authTitle = document.getElementById('authTitle');
+  const authTabs = document.getElementById('authTabs');
+  const authForm = document.getElementById('authForm');
+  const usernameLabel = document.getElementById('usernameLabel');
+  const authUsername = document.getElementById('authUsername');
+  const credFields = document.getElementById('credFields');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authHint = document.getElementById('authHint');
+  const authSubmit = document.getElementById('authSubmit');
+  const authClose = document.getElementById('authClose');
+  const feedView = document.getElementById('feedView');
+  const libraryView = document.getElementById('libraryView');
+  const libFavorites = document.getElementById('libFavorites');
+  const libAdded = document.getElementById('libAdded');
+
+  const FALLBACK_GRADIENTS = [
+    'linear-gradient(135deg,#C1603C,#9C4A2E)',
+    'linear-gradient(135deg,#FF6B57,#C7452F)',
+    'linear-gradient(135deg,#1B2B29,#4E635F)',
+    'linear-gradient(135deg,#C1603C,#E08E6B)'
+  ];
+
+  let state = {
+    filter: 'all',
+    curatorFilter: null,
+    search: '',
+    favorites: new Set(),
+    following: new Set(),
+    followPending: new Set(),
+    followReady: false,
+    followError: false,
+    view: 'feed',
+    authMode: 'signup'
+  };
+
+  // Playlists live in Supabase's `playlists` table. This array is just the
+  // in-memory cache we render from.
+  let playlists = [];
+
+  // Converts a Supabase row (snake_case, with an embedded profiles join) into
+  // the shape the UI uses (camelCase).
+  function fromRow(row){
+    return {
+      id: row.id,
+      platform: row.platform,
+      title: row.title,
+      curator: row.curator,
+      playNote: row.play_note || null,
+      cover: row.cover_url,
+      trackCount: row.track_count,
+      url: row.playlist_url,
+      embedUrl: row.embed_url,
+      addedMinutesAgo: Math.max(0, Math.round((Date.now() - new Date(row.created_at).getTime()) / 60000)),
+      gradient: FALLBACK_GRADIENTS[Math.floor(Math.random()*FALLBACK_GRADIENTS.length)],
+      favoriteCount: row.favorite_count || 0,
+      createdBy: row.created_by || null,
+      createdByUsername: row.profiles ? row.profiles.username : null
+    };
+  }
+
+  // Converts a UI entry (camelCase) into the row shape Supabase expects for insert.
+  function toRow(entry){
+    return {
+      platform: entry.platform,
+      title: entry.title,
+      curator: entry.curator,
+      cover_url: entry.cover,
+      track_count: entry.trackCount,
+      playlist_url: entry.url,
+      embed_url: entry.embedUrl,
+      created_by: entry.createdBy || null,
+      play_note: entry.playNote || null
+    };
+  }
+
+  async function loadPlaylists(){
+    if(!sb){
+      setHint('Supabase isn\u2019t configured yet — add your project URL and anon key at the top of the script.', 'error');
+      renderCurrentView();
+      return;
+    }
+    const { data, error } = await sb
+      .from('playlists')
+      .select('*, profiles(username)')
+      .order('created_at', { ascending: false });
+
+    if(error){
+      console.error(error);
+      setHint('Could not load playlists from Supabase — check your config and table name.', 'error');
+      return;
+    }
+    playlists = data.map(fromRow);
+    readCollectionUrl();
+    renderCurrentView();
+  }
+
+  function subscribeToPlaylistChanges(){
+    if(!sb) return;
+    sb.channel('playlists-feed')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'playlists' }, async payload => {
+        const exists = playlists.some(p => p.id === payload.new.id);
+        if(exists) return;
+        let row = payload.new;
+        // realtime payloads don't include the profiles join, so fetch it separately
+        const { data } = await sb.from('playlists').select('*, profiles(username)').eq('id', row.id).single();
+        if(data) row = data;
+        if(!playlists.some(p => p.id === row.id)) playlists.unshift(fromRow(row));
+        renderCurrentView();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'playlists' }, payload => {
+        const idx = playlists.findIndex(p => p.id === payload.new.id);
+        if(idx !== -1){
+          playlists[idx].favoriteCount = payload.new.favorite_count || 0;
+          renderCurrentView();
+        }
+      })
+      .subscribe();
+  }
+
+  async function fetchUsername(userId){
+    const { data, error } = await sb.from('profiles').select('username').eq('id', userId).single();
+    return error ? null : data.username;
+  }
+
+  async function initAuth(){
+    if(!sb) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if(session){
+      const username = await fetchUsername(session.user.id);
+      currentUser = { id: session.user.id, username };
+      if(!username){
+        updateAuthUI();
+        openAuth('complete');
+        authHint.textContent = 'Pick a username to finish setting up your account.';
+        return;
+      }
+    }
+    updateAuthUI();
+  }
+
+  async function loadFavorites(){
+    if(!sb || !currentUser) return;
+    const { data, error } = await sb
+      .from('favorites')
+      .select('playlist_id')
+      .eq('user_id', currentUser.id);
+    if(error){ console.error(error); return; }
+    state.favorites = new Set(data.map(r => r.playlist_id));
+    renderCurrentView();
+  }
+
+  async function loadFollowing(){
+    const userId = currentUser?.id;
+    if(!sb || !userId || !currentUser.username) return;
+    state.followReady = false;
+    state.followError = false;
+    const {data, error} = await sb.from('follows').select('followed_id').eq('follower_id', userId);
+    if(currentUser?.id !== userId) return;
+    if(error){
+      console.error(error);
+      state.followError = true;
+      followStatus.textContent = 'Could not load your follows. Select Following to retry.';
+    }else{
+      state.following = new Set(data.map(row => row.followed_id));
+      state.followReady = true;
+      followStatus.textContent = '';
+    }
+    renderCurrentView();
+  }
+
+  async function toggleFollow(p){
+    if(!p.createdBy || !p.createdByUsername) return;
+    if(!currentUser || !currentUser.username){
+      openAuth(currentUser ? 'complete' : 'signup');
+      authHint.textContent = 'Sign in to follow this curator.';
+      return;
+    }
+    const userId = currentUser.id;
+    const targetId = p.createdBy;
+    if(userId === targetId || state.followPending.has(targetId)) return;
+    if(!state.followReady){
+      await loadFollowing();
+      if(!state.followReady || currentUser?.id !== userId) return;
+    }
+    if(state.followPending.has(targetId)) return;
+    const wasFollowing = state.following.has(targetId);
+    const pending = state.followPending;
+    pending.add(targetId);
+    followStatus.textContent = '';
+    renderCurrentView();
+    try{
+      const result = wasFollowing
+        ? await sb.from('follows').delete().eq('follower_id', userId).eq('followed_id', targetId)
+        : await sb.from('follows').insert({follower_id:userId, followed_id:targetId});
+      if(currentUser?.id !== userId || state.followPending !== pending) return;
+      if(result.error && !(result.error.code === '23505' && !wasFollowing)) throw result.error;
+      if(wasFollowing) state.following.delete(targetId);
+      else state.following.add(targetId);
+      followStatus.textContent = wasFollowing
+        ? 'Unfollowed ' + p.createdByUsername + '.'
+        : 'Following ' + p.createdByUsername + '.';
+    }catch(error){
+      console.error(error);
+      if(currentUser?.id === userId && state.followPending === pending)
+        followStatus.textContent = 'Could not update your follow. Please try again.';
+    }finally{
+      pending.delete(targetId);
+      if(currentUser?.id === userId && state.followPending === pending) renderCurrentView();
+    }
+  }
+
+  async function toggleFavorite(id){
+    if(!currentUser){
+      openAuth('signup');
+      authHint.textContent = 'Log in to save favorites.';
+      return;
+    }
+    const isFav = state.favorites.has(id);
+    const p = playlists.find(x => x.id === id);
+
+    // optimistic update
+    if(isFav){ state.favorites.delete(id); if(p) p.favoriteCount = Math.max(0, (p.favoriteCount||0) - 1); }
+    else { state.favorites.add(id); if(p) p.favoriteCount = (p.favoriteCount||0) + 1; }
+    renderCurrentView();
+
+    if(isFav){
+      const { error } = await sb.from('favorites')
+        .delete()
+        .eq('user_id', currentUser.id)
+        .eq('playlist_id', id);
+      if(error){ console.error(error); state.favorites.add(id); if(p) p.favoriteCount = (p.favoriteCount||0) + 1; renderCurrentView(); }
+    }else{
+      const { error } = await sb.from('favorites')
+        .insert({ user_id: currentUser.id, playlist_id: id });
+      if(error){ console.error(error); state.favorites.delete(id); if(p) p.favoriteCount = Math.max(0, (p.favoriteCount||0) - 1); renderCurrentView(); }
+    }
+  }
+
+  function httpsUrl(value){
+    try{
+      const u = new URL(value);
+      return u.protocol === 'https:' && !u.username && !u.password && !u.port ? u : null;
+    }catch{ return null; }
+  }
+
+  function detectPlatform(url){
+    const u = httpsUrl(url);
+    if(!u) return null;
+    if(u.hostname === 'open.spotify.com' && /^\/playlist\/[a-zA-Z0-9]+\/?$/.test(u.pathname)) return 'spotify';
+    if(u.hostname === 'music.apple.com' && /^\/[^/]+\/playlist\/[^/]+\/[^/]+\/?$/.test(u.pathname)) return 'apple';
+    return null;
+  }
+
+  function knownCurator(name){
+    const value = typeof name === 'string' ? name.trim() : '';
+    return value && !/^(spotify|apple music|unknown)$/i.test(value) ? value.slice(0,120) : null;
+  }
+
+  function extractSpotifyId(url){
+    const m = url.match(/playlist\/([a-zA-Z0-9]+)/);
+    return m ? m[1] : null;
+  }
+
+  function slugToTitle(slug){
+    if(!slug) return 'Untitled Playlist';
+    return slug.split('-').map(w => w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  }
+
+  function timeAgo(mins){
+    if(mins < 60) return mins + 'm ago';
+    const h = Math.floor(mins/60);
+    if(h < 24) return h + 'h ago';
+    return Math.floor(h/24) + 'd ago';
+  }
+
+  async function buildPlaylistEntry(url){
+    const platform = detectPlatform(url);
+    if(!platform) return {error:'not-a-playlist'};
+
+    if(platform === 'spotify'){
+      try{
+        const res = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(url));
+        if(!res.ok) throw new Error('oembed failed');
+        const data = await res.json();
+        const spid = extractSpotifyId(url);
+        return {
+          platform, url,
+          title: data.title || 'Untitled Playlist',
+          curator: knownCurator(data.author_name),
+          cover: data.thumbnail_url || null,
+          trackCount: null,
+          embedUrl: spid ? ('https://open.spotify.com/embed/playlist/' + spid) : url
+        };
+      }catch(e){
+        const spid = extractSpotifyId(url);
+        return {
+          platform, url,
+          title:'Spotify Playlist', curator:null,
+          cover:null, trackCount:null,
+          embedUrl: spid ? ('https://open.spotify.com/embed/playlist/' + spid) : url
+        };
+      }
+    }
+
+    // Apple Music — no public oEmbed, so build from the URL itself
+    const parts = url.split('?')[0].split('/').filter(Boolean);
+    const plIdx = parts.indexOf('playlist');
+    const slug = plIdx >= 0 ? parts[plIdx+1] : null;
+    const appleEmbed = new URL(url);
+    appleEmbed.hostname = 'embed.music.apple.com';
+    const embedUrl = appleEmbed.href;
+    return {
+      platform, url,
+      title: slugToTitle(slug),
+      curator: null,
+      cover: null,
+      trackCount: null,
+      embedUrl
+    };
+  }
+
+  function avatarMarkup(name){
+    const letters = Array.from(String(name || '?').trim()).slice(0,2).join('').toUpperCase();
+    const tone = Array.from(String(name || '')).reduce((n,c)=>n+c.codePointAt(0),0)%4;
+    return `<span class="avatar tone-${tone}" aria-hidden="true">${escapeHtml(letters)}</span>`;
+  }
+
+  function followMarkup(p, action='follow'){
+    if(!p.createdBy || !p.createdByUsername || p.createdBy === currentUser?.id) return '';
+    const isFollowing = state.following.has(p.createdBy);
+    return `<button class="follow-btn" data-action="${action}" data-curator-id="${escapeAttr(p.createdBy)}" aria-label="${isFollowing ? 'Unfollow' : 'Follow'} ${escapeAttr(p.createdByUsername)}" aria-pressed="${isFollowing}" ${state.followPending.has(p.createdBy) ? 'disabled' : ''}>${isFollowing ? 'Unfollow' : 'Follow'}</button>`;
+  }
+
+  function getPeople(){
+    const people = new Map();
+    for(const p of playlists){
+      if(!p.createdBy || !p.createdByUsername) continue;
+      if(!people.has(p.createdBy)) people.set(p.createdBy,{...p,count:0});
+      people.get(p.createdBy).count++;
+    }
+    return [...people.values()];
+  }
+
+  function renderDiscovery(){
+    const people = getPeople();
+    const profile = people.find(p=>p.createdBy === state.curatorFilter);
+    peopleSection.hidden = !!profile || !people.length;
+    peopleList.innerHTML = people.map(p=>`<button type="button" class="person-tile" data-action="view-curator" data-curator-id="${escapeAttr(p.createdBy)}" aria-label="View playlists shared by ${escapeAttr(p.createdByUsername)}">
+      ${avatarMarkup(p.createdByUsername)}
+      <span class="person-text"><span class="name">${escapeHtml(p.createdByUsername)}</span><span class="person-count">${p.count} playlist${p.count===1?'':'s'} shared</span></span>
+      <span class="person-arrow" aria-hidden="true">›</span>
+    </button>`).join('');
+    profileContext.hidden = !profile;
+    profileContext.innerHTML = profile ? `<button class="profile-back" data-action="browse-all">← Back to discovery</button>
+      <div class="profile-head">${avatarMarkup(profile.createdByUsername)}
+        <div class="profile-name"><h2>${escapeHtml(profile.createdByUsername)}</h2><p>${profile.count} playlist${profile.count===1?'':'s'} shared</p></div>
+        ${followMarkup(profile,'follow-curator')}
+      </div>` : '';
+    feedTitle.textContent = profile ? 'Shared playlists' : state.filter==='following' ? 'Following' : state.filter==='saved' ? 'Saved playlists' : 'On rotation';
+  }
+
+  function updateCollectionUrl(){
+    if(!window.location || !window.history) return;
+    const url = new URL(window.location.href);
+    const p = getPeople().find(x=>x.createdBy===state.curatorFilter);
+    if(p) url.searchParams.set('curator', p.createdByUsername);
+    else url.searchParams.delete('curator');
+    window.history.replaceState(null,'',url.href);
+  }
+
+  function readCollectionUrl(){
+    if(!window.location) return;
+    const username = new URL(window.location.href).searchParams.get('curator');
+    if(username){
+      const person = getPeople().find(p=>p.createdByUsername===username);
+      if(person) state.curatorFilter = person.createdBy;
+    }
+  }
+
+  function viewCurator(id){
+    if(!getPeople().some(p=>p.createdBy===id)) return;
+    state.curatorFilter=id;
+    state.filter='all';
+    state.search='';
+    searchInput.value='';
+    state.view='feed';
+    feedView.style.display='block';
+    libraryView.style.display='none';
+    [...navTabs.children].forEach(b=>b.classList.toggle('active',b.dataset.view==='feed'));
+    updateChipUI();
+    updateCollectionUrl();
+    renderCurrentView();
+    if(typeof profileContext.scrollIntoView==='function') profileContext.scrollIntoView({block:'start'});
+  }
+
+  function cardTemplate(p){
+    const isFav = state.favorites.has(p.id);
+    const cover = httpsUrl(p.cover)?.href;
+    const curator = knownCurator(p.curator);
+    const openUrl = detectPlatform(p.url) === p.platform ? httpsUrl(p.url).href : null;
+    const meta = [
+      p.trackCount ? p.trackCount + ' tracks' : null,
+      timeAgo(p.addedMinutesAgo)
+    ].filter(Boolean).join(' · ');
+
+    const badgeLabel = p.platform === 'spotify' ? 'Spotify' : 'Apple Music';
+
+    return `
+      <article class="card" data-id="${escapeAttr(p.id)}">
+        <div class="card-head">
+          ${p.createdByUsername && p.createdBy ? `<button class="credit-link" data-action="view-curator" data-curator-id="${escapeAttr(p.createdBy)}" aria-label="View playlists shared by ${escapeAttr(p.createdByUsername)}">
+            ${avatarMarkup(p.createdByUsername)}
+            <span class="credit-text"><span class="credit-label">Shared by</span><span class="name">${escapeHtml(p.createdByUsername)}</span></span>
+          </button>${followMarkup(p)}` : '<span class="credit-legacy">Community playlist</span>'}
+        </div>
+        <div class="cover cover-fallback" style="background:${p.gradient}">
+          ${cover ? `<img class="cover-art" src="${escapeAttr(cover)}" alt="" loading="lazy">` : ''}
+          <span class="badge ${p.platform === 'spotify' ? 'spotify' : 'apple'}">${badgeLabel}</span>
+          <div class="eq"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="card-body">
+          <p class="card-title">${escapeHtml(p.title)}</p>
+          ${curator ? `<p class="card-curator">Curated by ${escapeHtml(curator)}</p>` : ''}
+          ${p.playNote ? `<p class="play-note"><strong>When I'd play this</strong>${escapeHtml(p.playNote)}</p>` : ''}
+          <p class="card-meta">${meta}</p>
+          <div class="card-actions">
+            <div class="fav-wrap">
+              <button class="icon-btn fav ${isFav ? 'active':''}" data-action="fav" aria-label="${isFav ? 'Remove from favorites' : 'Save to favorites'}" aria-pressed="${isFav}">
+                <svg width="16" height="16" viewBox="0 0 24 24" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2 0 3.5 1.2 6 3.8C14.5 5.2 16 4 18 4c4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9z"/></svg>
+              </button>
+              <span class="fav-num">${p.favoriteCount || 0}</span>
+            </div>
+            <button class="btn-preview" data-action="preview">Preview</button>
+            ${openUrl ? `<a class="btn-open" href="${escapeAttr(openUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open in ${badgeLabel}">Open</a>` : ''}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : str;
+    return div.innerHTML;
+  }
+
+  function escapeAttr(value){
+    return escapeHtml(value).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function getFiltered(){
+    return playlists.filter(p => {
+      if(state.curatorFilter && p.createdBy !== state.curatorFilter) return false;
+      if(state.filter === 'spotify' && p.platform !== 'spotify') return false;
+      if(state.filter === 'apple' && p.platform !== 'apple') return false;
+      if(state.filter === 'saved' && !state.favorites.has(p.id)) return false;
+      if(state.filter === 'following' && !state.following.has(p.createdBy)) return false;
+      if(state.search){
+        const s = state.search.toLowerCase();
+        if(![p.title,p.curator,p.createdByUsername,p.playNote].some(v => String(v || '').toLowerCase().includes(s))) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCurrentView(){
+    pageHero.hidden = state.view !== 'feed' || !!state.curatorFilter;
+    if(state.view === 'feed') renderFeed();
+    else renderLibrary();
+  }
+
+  function renderFeed(){
+    renderDiscovery();
+    const list = getFiltered();
+    countLabel.textContent = list.length ? ` — ${list.length} playlist${list.length===1?'':'s'}` : '';
+
+    if(state.filter === 'following' && list.length === 0){
+      let detail = 'Follow curators from All to see their latest shares here.';
+      if(state.followError) detail = 'Could not load your follows. Select Following to retry.';
+      else if(currentUser?.username && !state.followReady) detail = 'Loading your follows…';
+      else if(state.search) detail = 'No matching playlists. Try another search.';
+      else if(state.following.size) detail = 'No new shares from the curators you follow yet.';
+      feedEl.innerHTML = `<div class="empty-state"><h3>Your following feed</h3><p>${detail}</p><button class="btn-ghost" data-action="browse-all">Browse all playlists</button></div>`;
+      return;
+    }
+    if(list.length === 0){
+      feedEl.innerHTML = `
+        <div class="empty-state">
+          <h3>Nothing here yet</h3>
+          <p>Try a different filter, or be the first to add one.</p>
+        </div>`;
+      return;
+    }
+
+    feedEl.innerHTML = list.map(cardTemplate).join('');
+  }
+
+  function renderLibrary(){
+    if(!currentUser) return;
+    const favs = playlists.filter(p => state.favorites.has(p.id));
+    const added = playlists.filter(p => p.createdBy === currentUser.id);
+
+    libFavorites.innerHTML = favs.length
+      ? favs.map(cardTemplate).join('')
+      : '<div class="lib-empty">You haven\u2019t favorited any playlists yet.</div>';
+
+    libAdded.innerHTML = added.length
+      ? added.map(cardTemplate).join('')
+      : '<div class="lib-empty">You haven\u2019t added any playlists yet.</div>';
+  }
+
+  function setHint(msg, type){
+    hintRow.textContent = msg || '';
+    hintRow.className = 'hint-row' + (type ? ' ' + type : '');
+  }
+
+  async function handleSubmit(){
+    const url = urlInput.value.trim();
+    if(!url){ setHint('Paste a playlist link first.', 'error'); return; }
+    const platform = detectPlatform(url);
+    if(!platform){
+      setHint("That doesn't look like a Spotify or Apple Music playlist link.", 'error');
+      return;
+    }
+
+    if(!currentUser || !currentUser.username){
+      setHint('Finish setting up your account before adding a playlist.', 'error');
+      openAuth(currentUser ? 'complete' : 'signup');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Adding…';
+    setHint('Fetching playlist details…', null);
+
+    const entry = await buildPlaylistEntry(url);
+
+    if(entry.error){
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Share';
+      setHint("That doesn't look like a Spotify or Apple Music playlist link.", 'error');
+      return;
+    }
+
+    if(!currentUser?.username){
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Share';
+      setHint('Please sign in again before adding a playlist.', 'error');
+      return;
+    }
+    entry.createdBy = currentUser.id;
+    entry.curator = knownCurator(curatorInput.value) || entry.curator;
+    entry.playNote = noteInput.value.trim().slice(0,160) || null;
+
+    const { data, error } = await sb
+      .from('playlists')
+      .insert(toRow(entry))
+      .select('*, profiles(username)')
+      .single();
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Share';
+
+    if(error){
+      console.error(error);
+      setHint('Could not save that playlist: ' + error.message, 'error');
+      return;
+    }
+
+    if(!playlists.some(p => p.id === data.id)) playlists.unshift(fromRow(data));
+    urlInput.value = '';
+    curatorInput.value = '';
+    noteInput.value = '';
+    document.getElementById('shareDetails').open = false;
+    setHint(`Added "${entry.title}" to the feed.`, 'ok');
+    state.filter = 'all';
+    state.curatorFilter = null;
+    state.search = '';
+    searchInput.value = '';
+    updateCollectionUrl();
+    updateChipUI();
+    renderCurrentView();
+  }
+
+  function updateChipUI(){
+    [...filterChips.children].forEach(c => {
+      c.classList.toggle('active', c.dataset.filter === state.filter);
+    });
+  }
+
+  function openPreview(p){
+    modalTitle.textContent = p.title;
+    const height = p.platform === 'apple' ? 450 : 352;
+    const link = detectPlatform(p.url) === p.platform ? httpsUrl(p.url) : null;
+    if(!link){
+      modalBody.textContent = 'This playlist link is unavailable.';
+    }else{
+      if(p.platform === 'spotify') link.pathname = '/embed' + link.pathname;
+      else link.hostname = 'embed.music.apple.com';
+      modalBody.innerHTML = `<iframe title="Playlist preview" src="${escapeAttr(link.href)}" height="${height}" allow="autoplay; encrypted-media; clipboard-write" loading="lazy"></iframe>`;
+    }
+    modalScrim.classList.add('open');
+  }
+
+  function closePreview(){
+    modalScrim.classList.remove('open');
+    modalBody.innerHTML = '';
+  }
+
+  // ---- Auth UI ----
+  function openAuth(mode){
+    state.authMode = mode;
+    const isComplete = mode === 'complete';
+
+    authTabs.style.display = isComplete ? 'none' : 'flex';
+    [...authTabs.children].forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+
+    authTitle.textContent = isComplete ? 'Finish setting up' : (mode === 'signup' ? 'Sign up' : 'Log in');
+    authSubmit.textContent = isComplete ? 'Save username' : (mode === 'signup' ? 'Sign up' : 'Log in');
+
+    usernameLabel.style.display = (mode === 'signup' || isComplete) ? 'flex' : 'none';
+    authUsername.required = (mode === 'signup' || isComplete);
+
+    credFields.style.display = isComplete ? 'none' : 'flex';
+    authEmail.required = !isComplete;
+    authPassword.required = !isComplete;
+
+    authScrim.classList.add('open');
+    authHint.textContent = '';
+    authHint.className = 'hint-row';
+  }
+
+  function closeAuth(){
+    authScrim.classList.remove('open');
+    authForm.reset();
+  }
+
+  async function doLogout(){
+    if(sb) await sb.auth.signOut();
+    currentUser = null;
+    state.favorites = new Set();
+    state.following = new Set();
+    state.followPending = new Set();
+    state.followReady = false;
+    state.followError = false;
+    followStatus.textContent = '';
+    if(state.filter === 'following' || state.filter === 'saved') state.filter = 'all';
+    updateChipUI();
+    state.view = 'feed';
+    state.curatorFilter = null;
+    updateCollectionUrl();
+    feedView.style.display = 'block';
+    libraryView.style.display = 'none';
+    [...navTabs.children].forEach(b => b.classList.toggle('active', b.dataset.view === 'feed'));
+    updateAuthUI();
+    renderCurrentView();
+  }
+
+  function updateAuthUI(){
+    if(currentUser && currentUser.username){
+      authArea.innerHTML = `
+        <div class="user-pill">
+          <strong>${escapeHtml(currentUser.username)}</strong>
+          <button class="btn-ghost" id="logoutBtn">Log out</button>
+        </div>`;
+      document.getElementById('logoutBtn').addEventListener('click', doLogout);
+    }else if(currentUser && !currentUser.username){
+      authArea.innerHTML = `
+        <div class="user-pill">
+          <button class="btn-primary-sm" id="finishSetupBtn">Finish setup</button>
+          <button class="btn-ghost" id="logoutBtn">Log out</button>
+        </div>`;
+      document.getElementById('finishSetupBtn').addEventListener('click', () => openAuth('complete'));
+      document.getElementById('logoutBtn').addEventListener('click', doLogout);
+    }else{
+      authArea.innerHTML = `
+        <button class="btn-ghost" id="loginBtn">Log in</button>
+        <button class="btn-primary-sm" id="signupBtn">Sign up</button>`;
+      document.getElementById('loginBtn').addEventListener('click', () => openAuth('login'));
+      document.getElementById('signupBtn').addEventListener('click', () => openAuth('signup'));
+    }
+  }
+
+  // ---- events ----
+  submitBtn.addEventListener('click', handleSubmit);
+  urlInput.addEventListener('keydown', e => { if(e.key === 'Enter') handleSubmit(); });
+
+  filterChips.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if(!chip) return;
+    state.filter = chip.dataset.filter;
+    if(state.curatorFilter && ['following','saved'].includes(state.filter)){state.curatorFilter=null;updateCollectionUrl();}
+    if(state.filter === 'following' && currentUser?.username && state.followError) loadFollowing();
+    updateChipUI();
+    renderCurrentView();
+  });
+
+  let searchTimer;
+  searchInput.addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.search = e.target.value.trim();
+      renderCurrentView();
+    }, 150);
+  });
+
+  navTabs.addEventListener('click', e => {
+    const tab = e.target.closest('.nav-tab');
+    if(!tab) return;
+
+    if(tab.dataset.view === 'library' && !currentUser){
+      openAuth('signup');
+      authHint.textContent = 'Log in to see your library.';
+      return;
+    }
+
+    state.view = tab.dataset.view;
+    if(state.view==='feed' && state.curatorFilter){state.curatorFilter=null;state.filter='all';updateCollectionUrl();updateChipUI();}
+    [...navTabs.children].forEach(b => b.classList.toggle('active', b === tab));
+    feedView.style.display = state.view === 'feed' ? 'block' : 'none';
+    libraryView.style.display = state.view === 'library' ? 'block' : 'none';
+    renderCurrentView();
+  });
+
+  document.querySelector('.wrap').addEventListener('click', e => {
+    const curatorLink=e.target.closest('[data-action="view-curator"]');
+    if(curatorLink){viewCurator(curatorLink.dataset.curatorId);return;}
+    const profileFollow=e.target.closest('[data-action="follow-curator"]');
+    if(profileFollow){
+      const p=playlists.find(x=>x.createdBy===profileFollow.dataset.curatorId);
+      if(p) toggleFollow(p);
+      return;
+    }
+    if(e.target.closest('[data-action="browse-all"]')){
+      state.curatorFilter = null;
+      updateCollectionUrl();
+      state.filter = 'all';
+      state.search = '';
+      searchInput.value = '';
+      updateChipUI();
+      renderCurrentView();
+      return;
+    }
+    const card = e.target.closest('.card');
+    if(!card) return;
+    const id = card.dataset.id;
+    const p = playlists.find(x => x.id === id);
+    if(!p) return;
+
+    if(e.target.closest('[data-action="follow"]')){
+      toggleFollow(p);
+      return;
+    }
+    if(e.target.closest('[data-action="fav"]')){
+      toggleFavorite(id);
+      return;
+    }
+    if(e.target.closest('[data-action="preview"]')){
+      openPreview(p);
+    }
+  });
+
+  modalClose.addEventListener('click', closePreview);
+  modalScrim.addEventListener('click', e => { if(e.target === modalScrim) closePreview(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closePreview(); closeAuth(); } });
+
+  authClose.addEventListener('click', closeAuth);
+  authScrim.addEventListener('click', e => { if(e.target === authScrim) closeAuth(); });
+  authTabs.addEventListener('click', e => {
+    const tab = e.target.closest('.auth-tab');
+    if(tab) openAuth(tab.dataset.mode);
+  });
+
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if(!sb) return;
+
+    const username = authUsername.value.trim();
+
+    if(state.authMode === 'complete'){
+      if(!username){
+        authHint.textContent = 'Pick a username.';
+        authHint.className = 'hint-row error';
+        return;
+      }
+      authSubmit.disabled = true;
+      authSubmit.textContent = 'Saving…';
+      const { error: profErr } = await sb.from('profiles').insert({ id: currentUser.id, username });
+      authSubmit.disabled = false;
+      authSubmit.textContent = 'Save username';
+      if(profErr){
+        authHint.textContent = profErr.message.includes('duplicate') ? 'That username is taken — try another.' : profErr.message;
+        authHint.className = 'hint-row error';
+        return;
+      }
+      currentUser.username = username;
+      closeAuth();
+      updateAuthUI();
+      await Promise.all([loadFavorites(), loadFollowing()]);
+      renderCurrentView();
+      return;
+    }
+
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    if(state.authMode === 'signup' && !username){
+      authHint.textContent = 'Pick a username.';
+      authHint.className = 'hint-row error';
+      return;
+    }
+
+    authSubmit.disabled = true;
+    authSubmit.textContent = 'Please wait…';
+
+    if(state.authMode === 'signup'){
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if(error){
+        authHint.textContent = error.message;
+        authHint.className = 'hint-row error';
+        authSubmit.disabled = false;
+        authSubmit.textContent = 'Sign up';
+        return;
+      }
+      if(!data.session){
+        authSubmit.disabled = false;
+        authSubmit.textContent = 'Sign up';
+        authHint.className = 'hint-row ok';
+        authHint.textContent = 'Check your email to confirm your account, then log in to finish setup.';
+        return;
+      }
+      const uid = data.user.id;
+      const { error: profErr } = await sb.from('profiles').insert({ id: uid, username });
+      authSubmit.disabled = false;
+      authSubmit.textContent = 'Sign up';
+      if(profErr){
+        authHint.textContent = profErr.message.includes('duplicate') ? 'That username is taken — try another.' : profErr.message;
+        authHint.className = 'hint-row error';
+        return;
+      }
+      currentUser = { id: uid, username };
+    }else{
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      authSubmit.disabled = false;
+      authSubmit.textContent = 'Log in';
+      if(error){
+        authHint.textContent = error.message;
+        authHint.className = 'hint-row error';
+        return;
+      }
+      const uid = data.user.id;
+      const uname = await fetchUsername(uid);
+      currentUser = { id: uid, username: uname };
+      if(!uname){
+        closeAuth();
+        updateAuthUI();
+        openAuth('complete');
+        authHint.textContent = 'Pick a username to finish setting up your account.';
+        return;
+      }
+    }
+
+    closeAuth();
+    updateAuthUI();
+    await Promise.all([loadFavorites(), loadFollowing()]);
+    renderCurrentView();
+  });
+
+  updateAuthUI(); // render logged-out header immediately, before the network round trip
+
+  (async function init(){
+    await initAuth();
+    await Promise.all([loadPlaylists(), loadFavorites(), loadFollowing()]);
+    subscribeToPlaylistChanges();
+  })();
+})();
+</script>
+
+</body>
+</html>
